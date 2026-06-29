@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101010">
+  <title>Ayun duo Estacion de grabacion | Seccion de Loop</title>
+  <style>
+    *, ::before, ::after { box-sizing: border-box; }
+    :root {
+      color-scheme: dark;
+      --bg: #101010;
+      --panel: #181715;
+      --panel-2: #211f1c;
+      --panel-3: #2a2723;
+      --line: rgba(255,255,255,.11);
+      --text: #f5f1e8;
+      --muted: #aaa39a;
+      --soft: #746e65;
+      --amber: #f0b35a;
+      --amber-2: #ffd08a;
+      --green: #8fd29c;
+      --red: #ff6b5f;
+      --blue: #93b7ff;
+      --radius: 8px;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    html { min-height: 100%; background: var(--bg); }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      font-family: var(--sans);
+      background:
+        linear-gradient(160deg, rgba(240,179,90,.13), transparent 35%),
+        radial-gradient(circle at top right, rgba(147,183,255,.1), transparent 28%),
+        var(--bg);
+    }
+    button, input { font: inherit; }
+    button {
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, color .16s ease, transform .16s ease;
+    }
+    button:disabled { cursor: not-allowed; opacity: .42; }
+    button:not(:disabled):hover { transform: translateY(-1px); }
+    .shell { width: min(100% - 32px, 1180px); margin: 0 auto; padding: 24px 0; }
+    .topbar { display: flex; justify-content: space-between; gap: 18px; align-items: center; margin-bottom: 18px; }
+    .brand { display: grid; gap: 6px; }
+    .eyebrow { margin: 0; max-width: 100%; color: var(--amber); font-size: clamp(24px, 5vw, 56px); font-weight: 900; line-height: 1; letter-spacing: 0; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+    .section-label { margin: 0; color: var(--amber); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(20px, 2.6vw, 34px); line-height: 1.05; letter-spacing: 0; color: var(--text); }
+    .session-pill {
+      min-height: 48px;
+      padding: 0 16px;
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(24, 23, 21, .72);
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .led { width: 10px; height: 10px; border-radius: 50%; background: var(--soft); }
+    .led.ready { background: var(--green); box-shadow: rgba(143,210,156,.6) 0 0 18px; }
+    .led.recording { background: var(--red); box-shadow: rgba(255,107,95,.68) 0 0 24px; animation: breathe .9s ease infinite; }
+    @keyframes breathe { 50% { transform: scale(1.3); } }
+    .studio { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(340px, .85fr); gap: 16px; }
+    .deck, .module {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(24, 23, 21, .82);
+      box-shadow: 0 22px 60px rgba(0,0,0,.42);
+    }
+    .deck { min-height: 680px; padding: 16px; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; }
+    .meter-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+    .meter { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: rgb(18,17,15); }
+    .meter-label { display: block; color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    .meter-value { display: block; margin-top: 4px; color: var(--amber-2); font-family: var(--mono); font-size: 21px; }
+    .wave-section { display: grid; grid-template-rows: auto minmax(180px,260px) auto; gap: 12px; min-height: 0; }
+    .wave-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+    .hint { color: var(--muted); font-size: 13px; text-align: right; }
+    .wave-wrap {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 100% 50%,
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 9.09% 100%,
+        rgb(18,17,15);
+    }
+    #waveform { width: 100%; height: 100%; min-height: 180px; display: block; }
+    .empty-state { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); padding: 24px; text-align: center; }
+    .timeline { height: 8px; border-radius: 999px; overflow: hidden; background: var(--panel-3); }
+    #playhead { height: 100%; width: 0%; border-radius: inherit; background: var(--amber); }
+    .transport { display: grid; grid-template-columns: 1fr 1fr 1fr 50px; gap: 10px; }
+    .btn { display: inline-flex; justify-content: center; align-items: center; gap: 8px; padding: 0 14px; color: var(--text); }
+    .btn-main { background: rgba(255,107,95,.14); border-color: rgba(255,107,95,.4); }
+    .btn-main.is-recording { background: rgba(255,107,95,.3); color: #ffd6d2; }
+    .btn-secondary { background: var(--panel-2); }
+    .btn-download { background: rgba(143,210,156,.1); border-color: rgba(143,210,156,.45); color: #d9ffe1; }
+    .icon-btn { width: 48px; padding: 0; background: var(--panel-2); }
+    .icon { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
+    .side-panel { display: grid; gap: 12px; align-content: start; }
+    .module { padding: 14px; display: grid; gap: 12px; }
+    .notice { display: none; border: 1px solid rgba(255,107,95,.5); border-radius: var(--radius); padding: 12px 14px; background: rgba(255,107,95,.14); color: #ffd6d2; font-size: 14px; line-height: 1.45; }
+    .notice.show { display: block; }
+    .track-card { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: rgb(18,17,15); }
+    .track-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .track-status { color: var(--muted); font-family: var(--mono); font-size: 12px; text-align: right; white-space: nowrap; }
+    .track-name-input { flex: 1 1 0; min-width: 0; padding: 5px 7px; margin: -5px -7px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text); font-weight: 700; font-size: 1em; }
+    .track-name-input:hover, .track-name-input:focus-visible { border-color: var(--line); background: rgba(255,255,255,.043); outline: 0; }
+    .track-actions { display: grid; grid-template-columns: 1fr 1fr 1fr 48px; gap: 8px; }
+    .volume-row { display: grid; grid-template-columns: 22px 1fr 48px; gap: 10px; align-items: center; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); }
+    .readout, .footer-note { color: var(--muted); font-family: var(--mono); font-size: 13px; }
+    .footer-note { margin: 0; line-height: 1.5; font-family: var(--sans); }
+    .shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
+    kbd { min-height: 30px; padding: 6px 9px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 6px; background: rgb(18,17,15); color: var(--muted); font-family: var(--mono); font-size: 12px; }
+    @media (max-width: 900px) {
+      .studio { grid-template-columns: 1fr; }
+      .deck { min-height: auto; }
+      .side-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .shell { width: min(100% - 24px, 1180px); padding: 18px 0; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .session-pill { width: 100%; justify-content: space-between; border-radius: var(--radius); }
+      .meter-row, .side-panel { grid-template-columns: 1fr; }
+      .transport, .track-actions { grid-template-columns: 1fr 1fr; }
+      .btn, .icon-btn { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Ayun duo Estacion de grabacion Seccion de Loop">
+        <p class="eyebrow">Ayun dúo Estación de grabación</p>
+        <h1>Sección de Loop</h1>
+      </div>
+      <div class="session-pill" aria-live="polite">
+        <span id="status-led" class="led"></span>
+        <span id="status-text">Sin loop</span>
+      </div>
+    </header>
+
+    <section class="studio" aria-label="Estacion de loop">
+      <div class="deck">
+        <div class="meter-row" aria-label="Medidores de sesion">
+          <div class="meter">
+            <span class="meter-label">Duracion</span>
+            <strong class="meter-value"><span id="duration-val">0.0</span>s</strong>
+          </div>
+          <div class="meter">
+            <span class="meter-label">Pistas</span>
+            <strong class="meter-value"><span id="track-count">0</span>/6</strong>
+          </div>
+          <div class="meter">
+            <span class="meter-label">Nivel</span>
+            <strong class="meter-value"><span id="vol-display">80</span>%</strong>
+          </div>
+        </div>
+
+        <section class="wave-section" aria-label="Forma de onda">
+          <div class="wave-head">
+            <span class="section-label">Forma de onda</span>
+            <span class="hint" id="wave-hint">Prepara tu instrumento y pulsa grabar.</span>
+          </div>
+          <div class="wave-wrap">
+            <canvas id="waveform" width="900" height="230"></canvas>
+            <div class="empty-state" id="empty-state">El audio aparecera aqui cuando termines una toma.</div>
+          </div>
+          <div class="timeline" aria-hidden="true">
+            <div id="playhead"></div>
+          </div>
+        </section>
+
+        <div class="transport" aria-label="Controles principales">
+          <button class="btn btn-main" id="track1-record" type="button">
+            <svg class="icon" id="track1-rec-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle></svg>
+            <span id="track1-rec-label">Grabar loop</span>
+          </button>
+          <button class="btn btn-secondary" id="track1-play" type="button" disabled>
+            <svg class="icon" id="track1-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+            <span id="track1-play-label">Reproducir</span>
+          </button>
+          <button class="btn btn-download" id="track1-download" type="button" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v8l3-3 1.4 1.4L12 15.8l-5.4-5.4L8 9l3 3V4zm-5 14h12v2H6v-2z"></path></svg>
+            <span>MP3</span>
+          </button>
+          <button class="btn icon-btn" id="track1-clear" type="button" disabled aria-label="Borrar loop" title="Borrar loop">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6z"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <aside class="side-panel" aria-label="Ajustes">
+        <div class="notice" id="mic-error" role="alert"></div>
+
+        <section class="module" aria-label="Acceso al microfono">
+          <span class="section-label">Microfono</span>
+          <button class="btn btn-secondary" id="mic-permission-btn" type="button" style="width:100%;">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"></path></svg>
+            <span id="mic-permission-label">Activar microfono</span>
+          </button>
+          <p class="readout" id="mic-permission-status">Estado: sin solicitar</p>
+        </section>
+
+        <section class="module" aria-label="Volumen del loop">
+          <span class="section-label">Volumen</span>
+          <div class="volume-row">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm11.5-.5v7a4 4 0 0 0 0-7zm2.8-2.8v12.6a7 7 0 0 0 0-12.6z"></path></svg>
+            <input type="range" id="volume" min="0" max="100" value="80" aria-label="Volumen del loop">
+            <span class="readout" id="vol-readout">80%</span>
+          </div>
+        </section>
+
+        <section class="module" aria-label="Pistas adicionales">
+          <span class="section-label">Pistas guardadas</span>
+          <div id="tracks"></div>
+          <p class="footer-note">Toca el nombre de cada pista para renombrarla. El boton MP3 descarga la toma de esa pista.</p>
+        </section>
+
+        <section class="module" aria-label="Atajos">
+          <span class="section-label">Atajos</span>
+          <div class="shortcuts">
+            <kbd>Espacio - Grabar loop</kbd>
+            <kbd>P - Play/Stop</kbd>
+            <kbd>B - Borrar loop</kbd>
+          </div>
+        </section>
+
+        <p class="footer-note">Las descargas se generan como MP3 dentro del navegador. Si el microfono no abre desde archivo local, abre esta pagina desde localhost.</p>
+      </aside>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+  <script>
+    const state = {
+      audioContext: null,
+      mediaStream: null,
+      source: null,
+      processor: null,
+      monitorGain: null,
+      recordingTrack: null,
+      chunks: [],
+      startedAt: 0,
+      timer: null,
+      playingAudio: null,
+      playingTrack: null,
+      tracks: new Map()
+    };
+
+    const els = {
+      led: document.getElementById("status-led"),
+      status: document.getElementById("status-text"),
+      hint: document.getElementById("wave-hint"),
+      empty: document.getElementById("empty-state"),
+      duration: document.getElementById("duration-val"),
+      count: document.getElementById("track-count"),
+      playhead: document.getElementById("playhead"),
+      error: document.getElementById("mic-error"),
+      micBtn: document.getElementById("mic-permission-btn"),
+      micLabel: document.getElementById("mic-permission-label"),
+      micStatus: document.getElementById("mic-permission-status"),
+      volume: document.getElementById("volume"),
+      volumeText: document.getElementById("vol-readout"),
+      volumeDisplay: document.getElementById("vol-display"),
+      canvas: document.getElementById("waveform"),
+      tracks: document.getElementById("tracks")
+    };
+
+    const canvasCtx = els.canvas.getContext("2d");
+    const makeIcon = {
+      record: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle></svg>',
+      play: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>',
+      stop: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z"></path></svg>',
+      download: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v8l3-3 1.4 1.4L12 15.8l-5.4-5.4L8 9l3 3V4zm-5 14h12v2H6v-2z"></path></svg>',
+      clear: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6z"></path></svg>'
+    };
+
+    function createTrack(id, name, isMain = false) {
+      const track = {
+        id,
+        isMain,
+        name,
+        samples: null,
+        sampleRate: 44100,
+        mp3Blob: null,
+        url: null,
+        duration: 0,
+        elements: {}
+      };
+      state.tracks.set(id, track);
+      return track;
+    }
+
+    function renderTrackCard(track) {
+      if (track.isMain) {
+        bindTrackControls(track, document);
+        return;
+      }
+      const card = document.createElement("div");
+      card.className = "track-card";
+      card.innerHTML = `
+        <div class="track-head">
+          <input type="text" class="track-name-input" id="${track.id}-name" value="${track.name}" maxlength="40" aria-label="Nombre de ${track.name}">
+          <span class="track-status" id="${track.id}-status">Vacia</span>
+        </div>
+        <div class="track-actions">
+          <button class="btn btn-main" id="${track.id}-record" type="button">${makeIcon.record}<span id="${track.id}-rec-label">Grabar</span></button>
+          <button class="btn btn-secondary" id="${track.id}-play" type="button" disabled>${makeIcon.play}<span id="${track.id}-play-label">Play</span></button>
+          <button class="btn btn-download" id="${track.id}-download" type="button" disabled>${makeIcon.download}<span>MP3</span></button>
+          <button class="btn icon-btn" id="${track.id}-clear" type="button" disabled aria-label="Borrar ${track.name}" title="Borrar ${track.name}">${makeIcon.clear}</button>
+        </div>
+      `;
+      els.tracks.appendChild(card);
+      bindTrackControls(track, card);
+    }
+
+    function bindTrackControls(track, root) {
+      track.elements.name = root.querySelector(`#${track.id}-name`);
+      track.elements.status = root.querySelector(`#${track.id}-status`);
+      track.elements.record = root.querySelector(`#${track.id}-record`);
+      track.elements.play = root.querySelector(`#${track.id}-play`);
+      track.elements.playLabel = root.querySelector(`#${track.id}-play-label`);
+      track.elements.download = root.querySelector(`#${track.id}-download`);
+      track.elements.clear = root.querySelector(`#${track.id}-clear`);
+      track.elements.recordLabel = root.querySelector(`#${track.id}-rec-label`);
+      if (track.elements.name) {
+        track.elements.name.addEventListener("input", () => {
+          track.name = track.elements.name.value.trim() || `Pista ${track.id.replace("track", "")}`;
+        });
+      }
+      track.elements.record.addEventListener("click", () => toggleRecord(track));
+      track.elements.play.addEventListener("click", () => togglePlay(track));
+      track.elements.download.addEventListener("click", () => downloadTrack(track));
+      track.elements.clear.addEventListener("click", () => clearTrack(track));
+    }
+
+    async function ensureAudioInput() {
+      if (state.audioContext && state.mediaStream) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+      // Contexto inseguro: archivo local (file://) o http:// sin ser localhost.
+      // La mayoria de navegadores moviles bloquean el microfono en este caso
+      // y nunca llegan a mostrar el aviso de permiso.
+      const isLocalhost = ["localhost", "127.0.0.1"].includes(location.hostname);
+      if (!window.isSecureContext && !isLocalhost) {
+        throw new Error(
+          location.protocol === "file:"
+            ? "Este archivo se abrio directo desde el telefono (file://), y por seguridad los navegadores moviles no permiten usar el microfono asi. Subelo a un hosting con https:// (por ejemplo Netlify Drop o GitHub Pages) y abrelo desde ahi."
+            : "Esta pagina no esta en https://, y el microfono solo funciona en conexiones seguras. Abrela con https:// o desde localhost."
+        );
+      }
+
+      if (!AudioContextClass || !navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Este navegador no permite grabar audio aqui.");
+      }
+      state.audioContext = new AudioContextClass();
+      try {
+        state.mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+      } catch (error) {
+        if (error.name === "NotAllowedError") {
+          throw new Error("Permiso de microfono denegado. Toca el icono de info junto a la direccion de la pagina, abre Permisos y pon Microfono en \"Permitir\", luego recarga la pagina.");
+        }
+        if (error.name === "NotFoundError") {
+          throw new Error("No se encontro ningun microfono disponible en este dispositivo.");
+        }
+        throw error;
+      }
+    }
+
+    async function toggleRecord(track) {
+      hideError();
+      if (state.recordingTrack?.id === track.id) {
+        await stopRecording();
+        return;
+      }
+      if (state.recordingTrack) {
+        await stopRecording();
+      }
+      try {
+        await ensureAudioInput();
+        startRecording(track);
+      } catch (error) {
+        showError(error.message || "No se pudo acceder al microfono. Revisa los permisos del navegador.");
+      }
+    }
+
+    function setMicStatus(text) {
+      if (els.micStatus) els.micStatus.textContent = `Estado: ${text}`;
+    }
+
+    async function refreshMicPermissionUI() {
+      if (!navigator.permissions?.query) return;
+      try {
+        const status = await navigator.permissions.query({ name: "microphone" });
+        if (status.state === "granted") setMicStatus("permitido");
+        else if (status.state === "denied") setMicStatus("denegado (toca el boton de arriba)");
+        else setMicStatus("sin solicitar, toca el boton de arriba");
+        status.onchange = () => refreshMicPermissionUI();
+      } catch {
+        // Permissions API sin soporte para "microphone" en este navegador; se ignora.
+      }
+    }
+
+    els.micBtn?.addEventListener("click", async () => {
+      hideError();
+      els.micBtn.disabled = true;
+      els.micLabel.textContent = "Solicitando...";
+      setMicStatus("solicitando permiso...");
+      try {
+        await ensureAudioInput();
+        setMicStatus("permitido. Ya puedes grabar.");
+        els.micLabel.textContent = "Microfono activado";
+      } catch (error) {
+        setMicStatus("denegado o bloqueado");
+        const extra = " Si no ves un icono de informacion junto a la direccion, busca el menu ⋮ (tres puntos) en la parte de arriba de la pantalla y revisa Permisos del sitio o Configuracion. Si este visor no tiene esa opcion, abre el archivo en Chrome (mantén presionado el archivo > Abrir con > Chrome) o subelo a un hosting con https://.";
+        showError((error.message || "No se pudo acceder al microfono.") + extra);
+        els.micLabel.textContent = "Reintentar";
+      } finally {
+        els.micBtn.disabled = false;
+      }
+    });
+
+    refreshMicPermissionUI();
+
+    function startRecording(track) {
+      state.chunks = [];
+      state.recordingTrack = track;
+      state.startedAt = performance.now();
+      state.source = state.audioContext.createMediaStreamSource(state.mediaStream);
+      state.processor = state.audioContext.createScriptProcessor(4096, 1, 1);
+      state.monitorGain = state.audioContext.createGain();
+      state.monitorGain.gain.value = 0;
+      state.processor.onaudioprocess = event => {
+        state.chunks.push(new Float32Array(event.inputBuffer.getChannelData(0)));
+      };
+      state.source.connect(state.processor);
+      state.processor.connect(state.monitorGain);
+      state.monitorGain.connect(state.audioContext.destination);
+      state.timer = setInterval(() => {
+        els.duration.textContent = ((performance.now() - state.startedAt) / 1000).toFixed(1);
+      }, 100);
+      track.elements.record.classList.add("is-recording");
+      track.elements.recordLabel.textContent = "Detener";
+      if (track.elements.status) track.elements.status.textContent = "REC";
+      els.led.className = "led recording";
+      els.status.textContent = `Grabando ${track.name}`;
+      els.hint.textContent = "Pulsa detener para crear el MP3.";
+    }
+
+    async function stopRecording() {
+      const track = state.recordingTrack;
+      if (!track) return;
+      clearInterval(state.timer);
+      state.timer = null;
+      state.processor?.disconnect();
+      state.source?.disconnect();
+      state.monitorGain?.disconnect();
+      state.processor = null;
+      state.source = null;
+      state.monitorGain = null;
+      track.elements.record.classList.remove("is-recording");
+      track.elements.recordLabel.textContent = track.isMain ? "Grabar loop" : "Grabar";
+      track.samples = mergeSamples(state.chunks);
+      track.sampleRate = state.audioContext.sampleRate;
+      track.duration = track.samples.length / track.sampleRate;
+      state.recordingTrack = null;
+      els.status.textContent = "Codificando MP3";
+      els.hint.textContent = "Preparando descarga...";
+      if (track.elements.status) track.elements.status.textContent = "MP3...";
+      await new Promise(resolve => setTimeout(resolve, 40));
+      try {
+        track.mp3Blob = encodeMp3(track.samples, track.sampleRate);
+        replaceTrackUrl(track);
+        updateTrack(track);
+        drawWaveform(track.samples);
+        els.status.textContent = `${track.name} lista`;
+        els.hint.textContent = "La pista ya se puede reproducir o descargar como MP3.";
+      } catch (error) {
+        showError("No se pudo crear el MP3. Revisa la conexion para cargar el codificador lamejs.");
+        clearTrack(track, true);
+      }
+    }
+
+    function mergeSamples(chunks) {
+      const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+      const merged = new Float32Array(length);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.length;
+      }
+      return merged;
+    }
+
+    function encodeMp3(samples, sampleRate) {
+      if (!window.lamejs) throw new Error("lamejs no esta disponible");
+      const encoder = new lamejs.Mp3Encoder(1, sampleRate, 128);
+      const blockSize = 1152;
+      const mp3Data = [];
+      for (let i = 0; i < samples.length; i += blockSize) {
+        const sampleChunk = samples.subarray(i, i + blockSize);
+        const mp3Buffer = encoder.encodeBuffer(floatTo16BitPcm(sampleChunk));
+        if (mp3Buffer.length) mp3Data.push(mp3Buffer);
+      }
+      const end = encoder.flush();
+      if (end.length) mp3Data.push(end);
+      return new Blob(mp3Data, { type: "audio/mpeg" });
+    }
+
+    function floatTo16BitPcm(floatSamples) {
+      const output = new Int16Array(floatSamples.length);
+      for (let i = 0; i < floatSamples.length; i++) {
+        const sample = Math.max(-1, Math.min(1, floatSamples[i]));
+        output[i] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
+      }
+      return output;
+    }
+
+    function replaceTrackUrl(track) {
+      if (track.url) URL.revokeObjectURL(track.url);
+      track.url = URL.createObjectURL(track.mp3Blob);
+    }
+
+    function updateTrack(track) {
+      const hasAudio = Boolean(track.mp3Blob);
+      track.elements.play.disabled = !hasAudio;
+      track.elements.download.disabled = !hasAudio;
+      track.elements.clear.disabled = !hasAudio;
+      if (track.elements.status) {
+        track.elements.status.textContent = hasAudio ? `${track.duration.toFixed(1)}s` : "Vacia";
+      }
+      els.empty.style.display = totalReadyTracks() ? "none" : "grid";
+      els.duration.textContent = hasAudio ? track.duration.toFixed(1) : "0.0";
+      els.count.textContent = totalReadyTracks();
+      els.led.className = hasAudio ? "led ready" : "led";
+    }
+
+    function togglePlay(track) {
+      if (!track.url) return;
+      if (state.playingTrack?.id === track.id) {
+        stopPlayback();
+        return;
+      }
+      stopPlayback();
+      const audio = new Audio(track.url);
+      audio.volume = Number(els.volume.value) / 100;
+      state.playingAudio = audio;
+      state.playingTrack = track;
+      track.elements.playLabel.textContent = "Stop";
+      track.elements.play.firstElementChild.outerHTML = makeIcon.stop;
+      els.status.textContent = `Reproduciendo ${track.name}`;
+      audio.addEventListener("timeupdate", () => {
+        els.playhead.style.width = `${Math.min(100, (audio.currentTime / track.duration) * 100)}%`;
+      });
+      audio.addEventListener("ended", stopPlayback);
+      audio.play().catch(() => showError("No se pudo reproducir el audio."));
+    }
+
+    function stopPlayback() {
+      if (!state.playingAudio || !state.playingTrack) return;
+      state.playingAudio.pause();
+      state.playingAudio.currentTime = 0;
+      state.playingTrack.elements.playLabel.textContent = state.playingTrack.isMain ? "Reproducir" : "Play";
+      state.playingTrack.elements.play.firstElementChild.outerHTML = makeIcon.play;
+      state.playingAudio = null;
+      state.playingTrack = null;
+      els.playhead.style.width = "0%";
+      els.status.textContent = totalReadyTracks() ? "Listo" : "Sin loop";
+    }
+
+    function downloadTrack(track) {
+      if (!track.mp3Blob) return;
+      const link = document.createElement("a");
+      link.href = track.url;
+      link.download = `${safeFileName(track.name)}.mp3`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    function clearTrack(track, silent = false) {
+      if (state.playingTrack?.id === track.id) stopPlayback();
+      if (track.url) URL.revokeObjectURL(track.url);
+      track.samples = null;
+      track.mp3Blob = null;
+      track.url = null;
+      track.duration = 0;
+      updateTrack(track);
+      if (!silent) {
+        els.status.textContent = totalReadyTracks() ? "Listo" : "Sin loop";
+        els.hint.textContent = "Prepara tu instrumento y pulsa grabar.";
+        if (!totalReadyTracks()) clearWaveform();
+      }
+    }
+
+    function drawWaveform(samples) {
+      const width = els.canvas.width;
+      const height = els.canvas.height;
+      canvasCtx.clearRect(0, 0, width, height);
+      canvasCtx.strokeStyle = "#ffd08a";
+      canvasCtx.lineWidth = 2;
+      canvasCtx.beginPath();
+      const step = Math.max(1, Math.floor(samples.length / width));
+      const middle = height / 2;
+      for (let x = 0; x < width; x++) {
+        let min = 1;
+        let max = -1;
+        const start = x * step;
+        for (let i = 0; i < step && start + i < samples.length; i++) {
+          const value = samples[start + i];
+          if (value < min) min = value;
+          if (value > max) max = value;
+        }
+        canvasCtx.moveTo(x, middle + min * middle * .86);
+        canvasCtx.lineTo(x, middle + max * middle * .86);
+      }
+      canvasCtx.stroke();
+    }
+
+    function clearWaveform() {
+      canvasCtx.clearRect(0, 0, els.canvas.width, els.canvas.height);
+      els.empty.style.display = "grid";
+      els.duration.textContent = "0.0";
+    }
+
+    function totalReadyTracks() {
+      return Array.from(state.tracks.values()).filter(track => track.mp3Blob).length;
+    }
+
+    function safeFileName(name) {
+      return (name || "ayun-duo-pista")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9_-]+/gi, "-")
+        .replace(/^-+|-+$/g, "")
+        .toLowerCase() || "ayun-duo-pista";
+    }
+
+    function showError(message) {
+      els.error.textContent = message;
+      els.error.classList.add("show");
+      els.led.className = "led";
+      els.status.textContent = "Error";
+    }
+
+    function hideError() {
+      els.error.classList.remove("show");
+      els.error.textContent = "";
+    }
+
+    els.volume.addEventListener("input", () => {
+      const value = els.volume.value;
+      els.volumeText.textContent = `${value}%`;
+      els.volumeDisplay.textContent = value;
+      if (state.playingAudio) state.playingAudio.volume = Number(value) / 100;
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.target.matches("input, textarea")) return;
+      const main = state.tracks.get("track1");
+      if (event.code === "Space") {
+        event.preventDefault();
+        toggleRecord(main);
+      }
+      if (event.key.toLowerCase() === "p") togglePlay(main);
+      if (event.key.toLowerCase() === "b") clearTrack(main);
+    });
+
+    createTrack("track1", "Loop principal", true);
+    for (let index = 2; index <= 6; index++) {
+      renderTrackCard(createTrack(`track${index}`, `Pista ${index}`));
+    }
+    renderTrackCard(state.tracks.get("track1"));
+    clearWaveform();
+  </script>
+</body>
+</html>
